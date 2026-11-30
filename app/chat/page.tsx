@@ -1,15 +1,13 @@
 "use client";
 import { useState } from "react";
-
 export default function ChatPage() {
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
+  const [msgs, setMsgs] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-
   async function send() {
     if (!input.trim()) return;
-    const newMsgs = [...messages, { role: "user", content: input }];
-    setMessages(newMsgs);
+    const newMsgs = [...msgs, { role: "user", content: input }];
+    setMsgs(newMsgs);
     setInput("");
     setLoading(true);
     const res = await fetch("/api/chat", {
@@ -18,17 +16,19 @@ export default function ChatPage() {
       body: JSON.stringify({ messages: newMsgs }),
     });
     const data = await res.json();
-    setMessages([...newMsgs, { role: "assistant", content: data.reply }]);
+    setMsgs([...newMsgs, { role: "assistant", content: data.reply, evidence: data.evidence }]);
     setLoading(false);
   }
-
   return (
-    <main style={{ padding: 40, fontFamily: "system-ui", maxWidth: 600 }}>
-      <h1>DevDesk V2 - AI Chat</h1>
+    <main style={{ padding: 20, fontFamily: "system-ui", maxWidth: 600 }}>
+      <h1>DevDesk V2 - AI Chat + RAG</h1>
       <div style={{ border: "1px solid #ccc", padding: 16, minHeight: 200, marginBottom: 10 }}>
-        {messages.length === 0 && <p>AI se kuch pucho... Jaise "Python kya hai?"</p>}
-        {messages.map((m, i) => (
-          <p key={i}><b>{m.role === "user" ? "Tu: " : "AI: "}</b>{m.content}</p>
+        {msgs.length === 0 && <p>AI se pucho... Jese "Where is auth handled?"</p>}
+        {msgs.map((m, i) => (
+          <div key={i} style={{ marginBottom: 12 }}>
+            <p><b>{m.role === "user" ? "Tu: " : "AI: "}</b>{m.content}</p>
+            {m.evidence && <p style={{ background: "#111827", color: "#22D3EE", padding: 8, fontSize: 13, borderRadius: 8 }}>Evidence: {m.evidence}</p>}
+          </div>
         ))}
         {loading && <p>AI soch raha hai...</p>}
       </div>
