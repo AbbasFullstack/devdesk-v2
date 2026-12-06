@@ -1,5 +1,20 @@
 "use client";
 import { useState, useEffect } from "react";
+import ReactMarkdown from "react-markdown";
+import rehypeHighlight from "rehype-highlight";
+
+function CodeBlock({ className, children, inline, ...props }: any) {
+  const [copied, setCopied] = useState(false);
+  const language = className?.match(/language-(\w+)/)?.[1] || "code";
+  const value = String(children).replace(/\n$/, "");
+  if (inline) return <code className="inline-code" {...props}>{children}</code>;
+  async function copyCode() {
+    await navigator.clipboard.writeText(value);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  }
+  return <div className="code-block"><div className="code-toolbar"><span>{language}</span><button onClick={copyCode}>{copied ? "Copied" : "Copy"}</button></div><pre><code className={className} {...props}>{children}</code></pre></div>;
+}
 
 export default function ChatPage() {
   const [input, setInput] = useState("");
@@ -14,14 +29,31 @@ export default function ChatPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
 
   useEffect(() => { const tok = localStorage.getItem("devdesk-token"); if (tok == null || tok == "") { window.location.href = "/login"; return; }
-    const u2 = JSON.parse(localStorage.getItem("devdesk-user") || "{}"); if (u2.email) { fetch("/api/history?email=" + u2.email).then(r => r.json()).then(d => { if (d.chats && d.chats.length > 0) setHistory(d.chats.map((c: any) => ({ title: c.title, msgs: c.msgs, time: "" }))); }); } const h = localStorage.getItem("devdesk-history");
+    const u2 = JSON.parse(localStorage.getItem("devdesk-user") || "{}"); if (u2.email) { fetch("/api/history?email=" + u2.email).then(r => r.json()).then(d => { if (d.chats && d.chats.length > 0) setHistory(d.chats.map((c: any) => ({ id: c.id, title: c.title, msgs: c.msgs, time: "" }))); }); } const h = localStorage.getItem("devdesk-history");
     if (h) setHistory(JSON.parse(h));
   }, []);
-  function saveHistory(newMsgs: any[]) {
+  async function saveHistory(newMsgs: any[]) {
     const title = newMsgs[0]?.content?.slice(0, 30) || "New Chat";
-    const nh = [{ title, msgs: newMsgs, time: new Date().toLocaleTimeString() }, ...history].slice(0, 10);
+    const u = JSON.parse(localStorage.getItem("devdesk-user") || "{}");
+    const saved = await fetch("/api/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: u.email, title, msgs: newMsgs }) });
+    const data = await saved.json();
+    const nh = [{ id: data.id, title, msgs: newMsgs, time: new Date().toLocaleTimeString() }, ...history].slice(0, 10);
     setHistory(nh);
-    localStorage.setItem("devdesk-history", JSON.stringify(nh)); const u = JSON.parse(localStorage.getItem("devdesk-user") || "{}"); fetch("/api/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: u.email, title, msgs: newMsgs }) });
+    localStorage.setItem("devdesk-history", JSON.stringify(nh));
+  }
+  async function deleteHistory(id: any, index: number) {
+    if (id) await fetch("/api/history?id=" + encodeURIComponent(id), { method: "DELETE" });
+    const next = history.filter((_, i) => i !== index);
+    setHistory(next);
+    localStorage.setItem("devdesk-history", JSON.stringify(next));
+  }
+  async function clearAllHistory() {
+    if (!window.confirm("Are you sure?")) return;
+    const u = JSON.parse(localStorage.getItem("devdesk-user") || "{}");
+    if (u.email) await fetch("/api/history?email=" + encodeURIComponent(u.email), { method: "DELETE" });
+    setHistory([]);
+    setMsgs([]);
+    localStorage.removeItem("devdesk-history");
   }
   async function upload(e: any) {
     const f = e.target.files[0];
@@ -79,10 +111,12 @@ export default function ChatPage() {
         .new-chat-button { width: 100%; padding: 12px; border-radius: 12px; color: #fff; font-size: 12px; font-weight: 800; background: linear-gradient(110deg, #16a34a, #7c3aed 60%, #2563eb); box-shadow: 0 10px 28px rgba(79,70,229,.23); }
         .sidebar-label { padding: 9px 7px 0; color: #64748b; font-size: 10px; font-weight: 800; letter-spacing: .18em; }
         .history-list { display: flex; flex-direction: column; gap: 7px; overflow: auto; }.history-button { padding: 10px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; color: #aeb8c7; background: rgba(255,255,255,.035); text-align: left; font-size: 11px; cursor: pointer; transition: transform .25s ease, border-color .25s ease, background .25s ease; }.history-button:hover { transform: translateX(3px); border-color: rgba(134,239,172,.35); background: rgba(124,58,237,.13); }.empty-history { padding: 4px 7px; color: #64748b; font-size: 11px; }.sidebar-spacer { flex: 1; }.logout-button, .mode-button { width: 100%; padding: 11px; border-radius: 11px; color: #d6deea; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.045); font-size: 11px; font-weight: 700; }.logout-button { color: #fda4af; border-color: rgba(244,63,94,.24); }.mode-button { margin-top: -4px; color: #a5b4fc; }
+        .history-entry { display: flex; align-items: stretch; gap: 5px; }.history-entry .history-button { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.delete-history { width: 31px; flex: 0 0 31px; border: 1px solid rgba(244,63,94,.18); border-radius: 9px; color: #fb7185; background: rgba(244,63,94,.06); cursor: pointer; font-size: 14px; transition: transform .25s ease, background .25s ease, border-color .25s ease; }.delete-history:hover { transform: scale(1.06); border-color: rgba(251,113,133,.55); background: rgba(244,63,94,.17); }.clear-history { width: 100%; padding: 10px; border: 1px solid rgba(251,113,133,.22); border-radius: 10px; color: #fda4af; background: rgba(244,63,94,.06); cursor: pointer; font: inherit; font-size: 11px; font-weight: 800; transition: transform .25s ease, background .25s ease; }.clear-history:hover { transform: scale(1.03); background: rgba(244,63,94,.14); }
         .chat-main { min-width: 0; flex: 1; min-height: 100vh; display: flex; flex-direction: column; position: relative; z-index: 1; }.chat-topbar { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 14px clamp(16px, 4vw, 38px); border-bottom: 1px solid rgba(255,255,255,.08); background: rgba(12,14,20,.67); backdrop-filter: blur(20px); }.light-mode .chat-topbar, .light-mode .chat-composer { background: rgba(255,255,255,.8); border-color: rgba(15,23,42,.1); }.topbar-title b { display: block; font-size: 14px; }.topbar-title span { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: #4ade80; font-size: 10px; }.status-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 12px #4ade80; }.topbar-meta { display: flex; align-items: center; gap: 9px; color: #788397; font-size: 11px; }.security-pill { padding: 7px 10px; border: 1px solid rgba(134,239,172,.18); border-radius: 99px; color: #86efac; background: rgba(34,197,94,.07); }
         .repo-bar { display: flex; gap: 9px; align-items: center; padding: 12px clamp(16px, 4vw, 38px); border-bottom: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.025); }.repo-input, .message-input { min-width: 0; flex: 1; color: inherit; outline: none; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.24); transition: border-color .25s ease, box-shadow .25s ease; }.repo-input:focus, .message-input:focus { border-color: rgba(167,139,250,.7); box-shadow: 0 0 0 3px rgba(124,58,237,.12); }.repo-input { padding: 10px 14px; border-radius: 11px; font-size: 12px; }.repo-input::placeholder, .message-input::placeholder { color: #69778c; }.import-button { padding: 10px 16px; border-radius: 11px; color: #fff; font-size: 11px; font-weight: 800; background: linear-gradient(110deg, #22c55e, #2563eb); box-shadow: 0 0 20px rgba(37,99,235,.2); }
         .repo-files { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px clamp(16px, 4vw, 38px); border-bottom: 1px solid rgba(255,255,255,.07); }.file-chip { padding: 7px 10px; border: 1px solid rgba(255,255,255,.1); border-radius: 99px; color: #aeb8c7; background: rgba(255,255,255,.04); cursor: pointer; font-size: 10px; transition: border-color .25s ease, color .25s ease, transform .25s ease; }.file-chip:hover { color: #fff; border-color: #a78bfa; transform: translateY(-2px); }
         .message-area { width: min(780px, calc(100% - 34px)); flex: 1; margin: 0 auto; padding: 28px 0 26px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }.empty-state { margin: auto 0; padding: 42px 20px; text-align: center; }.empty-orb { width: 62px; height: 62px; display: grid; place-items: center; margin: 0 auto 18px; border: 1px solid rgba(167,139,250,.35); border-radius: 21px; color: #fff; font-size: 25px; background: linear-gradient(135deg, rgba(34,197,94,.24), rgba(124,58,237,.35), rgba(37,99,235,.26)); box-shadow: 0 0 45px rgba(124,58,237,.25); }.empty-state h2 { margin: 0; letter-spacing: -.04em; font-size: 27px; }.empty-state p { max-width: 390px; margin: 10px auto 0; color: #7d899b; font-size: 13px; line-height: 1.6; }.message-row { display: flex; animation: message-in .3s ease both; }.message-row.user { justify-content: flex-end; }.bubble { max-width: min(78%, 620px); padding: 13px 15px; border-radius: 18px; color: inherit; font-size: 13px; line-height: 1.6; box-shadow: 0 12px 28px rgba(0,0,0,.18); }.bubble.user-bubble { color: #fff; border: 1px solid rgba(134,239,172,.2); border-bottom-right-radius: 5px; background: linear-gradient(135deg, #15803d, #4c1d95 70%, #1d4ed8); }.bubble.ai-bubble { border: 1px solid rgba(255,255,255,.1); border-bottom-left-radius: 5px; background: rgba(255,255,255,.06); backdrop-filter: blur(14px); }.message-role { display: block; margin-bottom: 5px; color: #8793a5; font-size: 9px; font-weight: 900; letter-spacing: .14em; }.user-bubble .message-role { color: #bbf7d0; }.evidence-box { margin-top: 10px; padding: 9px 10px; border-left: 2px solid #4ade80; border-radius: 8px; color: #86efac; background: rgba(0,0,0,.35); font-size: 10px; }
+        .markdown-body > :first-child { margin-top: 0; }.markdown-body > :last-child { margin-bottom: 0; }.markdown-body h1, .markdown-body h2, .markdown-body h3 { margin: 14px 0 7px; color: #f8fafc; letter-spacing: -.025em; }.markdown-body h1 { font-size: 21px; }.markdown-body h2 { font-size: 17px; }.markdown-body h3 { font-size: 14px; }.markdown-body p { margin: 8px 0; }.markdown-body ul, .markdown-body ol { margin: 8px 0; padding-left: 22px; }.markdown-body li { margin: 4px 0; }.markdown-body strong { color: #d9f99d; }.markdown-body a { color: #93c5fd; }.inline-code { padding: 2px 5px; border: 1px solid rgba(167,139,250,.2); border-radius: 5px; color: #d8b4fe; background: rgba(0,0,0,.35); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }.code-block { margin: 13px 0; overflow: hidden; border: 1px solid rgba(255,255,255,.12); border-radius: 11px; background: #1a1a1a; box-shadow: 0 10px 22px rgba(0,0,0,.25); }.code-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,.1); color: #86efac; background: #151515; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; text-transform: lowercase; }.code-toolbar button { padding: 4px 8px; border: 1px solid rgba(167,139,250,.3); border-radius: 6px; color: #c4b5fd; background: rgba(124,58,237,.13); cursor: pointer; font: inherit; font-size: 10px; }.code-block pre { margin: 0; overflow-x: auto; padding: 13px; background: #1a1a1a; }.code-block code { color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.65; }
         .typing { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 12px 15px; border: 1px solid rgba(255,255,255,.1); border-radius: 17px; color: #8f9bad; background: rgba(255,255,255,.06); font-size: 11px; }.typing-dots { display: flex; gap: 4px; }.typing-dots i { width: 5px; height: 5px; border-radius: 50%; background: #a78bfa; animation: dot-bounce 1.1s infinite ease-in-out; }.typing-dots i:nth-child(2) { animation-delay: .15s; }.typing-dots i:nth-child(3) { animation-delay: .3s; }
         .chat-composer { padding: 13px clamp(16px, 4vw, 38px) 16px; border-top: 1px solid rgba(255,255,255,.08); background: rgba(12,14,20,.8); backdrop-filter: blur(20px); }.composer-inner { width: min(780px, 100%); margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 7px; border: 1px solid rgba(255,255,255,.13); border-radius: 17px; background: rgba(255,255,255,.045); box-shadow: 0 15px 38px rgba(0,0,0,.22), 0 0 30px rgba(37,99,235,.08); }.file-label { flex: 0 0 auto; max-width: 115px; overflow: hidden; padding: 9px 11px; border: 1px solid rgba(255,255,255,.1); border-radius: 11px; color: #aeb8c7; background: rgba(0,0,0,.2); cursor: pointer; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }.message-input { padding: 11px 4px; border: 0; background: transparent; font-size: 13px; }.message-input:focus { box-shadow: none; }.send-button { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 12px; color: #fff; font-size: 17px; background: linear-gradient(135deg, #22c55e, #7c3aed 58%, #2563eb); box-shadow: 0 0 22px rgba(124,58,237,.3); }.composer-note { width: min(780px, 100%); margin: 8px auto 0; display: flex; justify-content: space-between; gap: 12px; color: #64748b; font-size: 10px; }.composer-note strong { color: #86efac; font-weight: 600; }
         @keyframes message-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } } @keyframes dot-bounce { 0%,60%,100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
@@ -97,7 +131,8 @@ export default function ChatPage() {
         <div className="chat-brand"><span className="brand-mark">D</span><span><strong>DevDesk AI</strong><small>Private code intelligence</small></span></div>
         <button className="new-chat-button" onClick={() => { setMsgs([]); setFileText(""); setFileName(""); setRepoFiles([]); }}>＋ New chat</button>
         <div className="sidebar-label">RECENT WORKSPACE</div>
-        <div className="history-list">{history.map((h: any, i: number) => <button className="history-button" key={i} onClick={() => { setMsgs(h.msgs); setHistoryOpen(false); }}>{h.title}</button>)}{history.length === 0 && <div className="empty-history">No history yet</div>}</div>
+        <div className="history-list">{history.map((h: any, i: number) => <div className="history-entry" key={h.id || i}><button className="history-button" onClick={() => { setMsgs(h.msgs); setHistoryOpen(false); }}>{h.title}</button><button className="delete-history" onClick={() => deleteHistory(h.id, i)} aria-label={"Delete " + h.title}>×</button></div>)}{history.length === 0 && <div className="empty-history">No history yet</div>}</div>
+        <button className="clear-history" onClick={clearAllHistory}>⌫ Clear all history</button>
         <div className="sidebar-spacer" />
         <button className="logout-button" onClick={() => { localStorage.clear(); window.location.href = "/login"; }}>↗ Log out</button>
         <button className="mode-button" onClick={() => setDark(!dark)}>{dark ? "☼  Light mode" : "◐  Dark mode"}</button>
@@ -109,7 +144,7 @@ export default function ChatPage() {
         {repoFiles.length > 0 && <div className="repo-files">{repoFiles.map((f: any) => <button className="file-chip" key={f.path} onClick={() => loadFile(f)}>{f.name}</button>)}</div>}
         <div className="message-area">
           {msgs.length === 0 && <div className="empty-state"><div className="empty-orb">✦</div><h2>Ask your code.</h2><p>Import a repository or attach a file, then ask DevDesk to explain, debug, or improve your next build.</p></div>}
-          {msgs.map((m, i) => <div className={m.role === "user" ? "message-row user" : "message-row"} key={i}><div className={m.role === "user" ? "bubble user-bubble" : "bubble ai-bubble"}><span className="message-role">{m.role === "user" ? "YOU" : "DEV DESK AI"}</span><div>{m.content}</div>{m.evidence && <div className="evidence-box"><b>Evidence</b><br />{m.evidence}</div>}</div></div>)}
+          {msgs.map((m, i) => <div className={m.role === "user" ? "message-row user" : "message-row"} key={i}><div className={m.role === "user" ? "bubble user-bubble" : "bubble ai-bubble"}><span className="message-role">{m.role === "user" ? "YOU" : "DEV DESK AI"}</span>{m.role === "assistant" ? <div className="markdown-body"><ReactMarkdown rehypePlugins={[rehypeHighlight]} components={{ code: CodeBlock }}>{m.content}</ReactMarkdown></div> : <div>{m.content}</div>}{m.evidence && <div className="evidence-box"><b>Evidence</b><br />{m.evidence}</div>}</div></div>)}
           {loading && <div className="typing"><span className="typing-dots"><i /><i /><i /></span> DevDesk is thinking…</div>}
         </div>
         <footer className="chat-composer"><div className="composer-inner"><label className="file-label" htmlFor="fileInput">⌕ {fileName || "Attach file"}</label><input type="file" onChange={upload} style={{ display: "none" }} id="fileInput" /><input className="message-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask about your code…" onKeyDown={(e) => e.key === "Enter" && send()} /><button className="send-button" onClick={send} aria-label="Send message">↗</button></div><div className="composer-note"><span><strong>●</strong> Context stays with your request</span><span>Enter to send · Shift + Enter for a new line</span></div></footer>
