@@ -66,7 +66,7 @@ export default function Home() {
           <span className="brand-copy"><strong>DevDesk AI</strong><span>Code intelligence</span></span>
         </a>
         <div className="nav-links"><a href="#workflow">Workflow</a><a href="#security">Security</a><a href="/chat">Workspace</a></div>
-        <div className="nav-actions"><a className="button button-ghost" href="/login">Login</a><a className="button button-gradient" href="/register">Get started ↗</a></div>
+        <div className="nav-actions"><a className="button button-ghost" href="/about">About</a><a className="button button-ghost" href="/login">Login</a><a className="button button-gradient" href="/register">Get started ↗</a></div>
       </nav>
 
       <section className="hero">
