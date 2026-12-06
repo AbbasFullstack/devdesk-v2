@@ -1,30 +1,17 @@
-# DevDesk V2
-## Ask Your Code. Get Truth, Not Guesses.
-### Next.js 15 | React 19 | TypeScript | Neon | Better Auth | 18 AI
----
-## Why V2?
-Old: Supabase paused - Login failed
-New: Neon - Auto resumes - Never pauses
-Old: AI confusing
-New: 18 Providers Fallback - One fails, next tries
----
-## Works - 17% Done
-- Neon DB + 4 Tables
-- Better Auth - Sign Up + Login - 200 OK
-- AI Router - OpenRouter - Groq - Pollinations
-- Chat Page - AI Replied
-- 250 Lines Design - Mobile Responsive
----
-## TODO
-- RAG - Code Embeddings
-- GitHub Repo Import
-- File Explorer
----
-## How to Run
+# DevDesk V2 - AI Developer Assistant
+
+Live: https://devdesk-v2-jvxs.vercel.app
+
+## Features
+- Login / Register - Neon Postgres
+- Chat with AI - Groq + OpenRouter + OrcaRouter + Cloudflare
+- File Upload - AI reads your file and answers from it
+- History Save - Neon - Login anywhere, History stays
+- RAG - Evidence with File Name + Lines
+
+## Run Locally
 npm install --legacy-peer-deps
 npm run dev
-Open http://localhost:3000
----
-## Built By
-Abbas Hussain - Full Stack AI Engineer
-github.com/AbbasFullstack/devdesk-v2
+
+## Env Vars
+DATABASE_URL, BETTER_AUTH_SECRET, GROQ_API_KEY, OPENROUTER_API_KEY, ORCAROUTER_API_KEY, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_KEY, FAST_ROUTER_API_KEY
