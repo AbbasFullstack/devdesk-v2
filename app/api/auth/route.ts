@@ -5,6 +5,7 @@ export async function POST(req: Request) {
     const { action, name, email, password } = await req.json();
     if (!email || !password) return Response.json({ error: "Email and Password chahiye" }, { status: 400 });
     await sql`CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, name TEXT, email TEXT UNIQUE, password TEXT)`;
+    await sql`INSERT INTO users (name, email, password) VALUES ('DevDesk Demo', 'demo@devdesk.ai', 'demo1234') ON CONFLICT (email) DO NOTHING`;
     if (action === "register") {
       const ex = await sql`SELECT * FROM users WHERE email = ${email}`;
       if (ex.length > 0) return Response.json({ error: "Account already exists - Please Login" }, { status: 400 });

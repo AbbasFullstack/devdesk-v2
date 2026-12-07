@@ -23,32 +23,66 @@
 
 > DevDesk V2 is a portfolio and learning project by Abbas Hussain. AI provider availability depends on the configured environment variables and provider limits.
 
+## Screenshots
+
+| Landing | Login |
+| --- | --- |
+| ![DevDesk V2 landing page](public/screenshots/1-landing.png) | ![DevDesk V2 login page](public/screenshots/2-login.png) |
+| *Landing page with Black Carbon + Aura Glow design* | *Premium authentication screen* |
+
+| Workspace | Chat with Code Highlighting |
+| --- | --- |
+| ![DevDesk V2 workspace](public/screenshots/3-workspace.png) | ![DevDesk V2 chat with code highlighting](public/screenshots/4-chat-code.png) |
+| *Authenticated developer workspace* | *Markdown AI response with copyable code* |
+
+| Repo Import File Tree |
+| --- |
+| ![DevDesk V2 repository import file tree](public/screenshots/5-repo-import.png) |
+| *Expandable repository file tree with file context* |
+
 ## What is DevDesk V2?
 
 DevDesk V2 is an AI-powered developer workspace designed to help developers understand and work with real project context. Users can create an account, import repository files, upload source material, ask questions, and receive answers grounded in the available code context.
 
 The project focuses on a practical full-stack AI engineering workflow: authentication, persistent chat history, multi-provider AI routing, file context, repository context, and RAG-style evidence in one focused interface.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    U[User] --> N[Next.js App Router]
+    N --> A[API Routes]
+    A --> AUTH[Better Auth]
+    A --> DB[(Neon PostgreSQL)]
+    A --> AI[AI Provider Fallbacks]
+    AI --> G[Groq]
+    AI --> O[OpenRouter]
+    AI --> OR[OrcaRouter]
+    AI --> C[Cloudflare]
+    AI --> F[FastRouter]
+    A --> R[RAG Context + Evidence]
+    AUTH --> RESP[Response with Evidence]
+    DB --> RESP
+    AI --> RESP
+    R --> RESP
+    RESP --> U
+```
+
 ## Features
 
 - 🔐 **Authentication** — Login and register with Better Auth and Neon PostgreSQL.
 - 💬 **AI Developer Chat** — Ask engineering questions from a focused workspace.
-- 🧠 **Multi-provider routing** — Groq, OpenRouter, OrcaRouter, and Cloudflare provider support.
+- 🧠 **Provider fallback routing** — Groq, OpenRouter, OrcaRouter, Cloudflare, and FastRouter support.
 - 📁 **File upload context** — Upload a file and ask the AI to explain or analyze it.
 - 🐙 **Repository import** — Load repository files through the existing GitHub integration route.
-- 🕘 **Persistent history** — Save and load chat history through Neon and local storage.
+- 🌳 **Repository file tree** — Expand folders, inspect nested files, and preview source context.
+- 🕘 **Persistent history** — Save, load, delete, and clear chat history through Neon and local storage.
 - 🔎 **RAG evidence** — Answers can include evidence with file names and relevant lines.
+- 📝 **Markdown responses** — Headings, lists, bold text, syntax-highlighted code, and copy controls.
+- ⇩ **Conversation export** — Download the current conversation or imported file list as Markdown.
 - 🌙 **Responsive interface** — Premium Black Carbon + Aura Glow UI across desktop and mobile.
 - 📱 **Mobile history drawer** — Keep the chat full-screen on mobile while opening history when needed.
 - 🛡️ **Review-first workflow** — Use AI for guidance while keeping the developer in control.
-
-## Screenshots
-
-> Screenshot placeholders are intentionally kept ready for future project captures.
-
-| Landing page | AI workspace |
-| --- | --- |
-| `screenshots/landing.png` | `screenshots/chat.png` |
 
 ## Tech Stack
 
@@ -57,10 +91,11 @@ The project focuses on a practical full-stack AI engineering workflow: authentic
 | Framework | Next.js 15 App Router |
 | Language | TypeScript |
 | UI | React 19, Tailwind-compatible styling, CSS transitions |
+| Markdown | react-markdown, rehype-highlight |
 | Authentication | Better Auth |
 | Database | Neon PostgreSQL |
 | ORM / Data | Drizzle ORM |
-| AI providers | Groq, OpenRouter, OrcaRouter, Cloudflare |
+| AI providers | Groq, OpenRouter, OrcaRouter, Cloudflare, FastRouter |
 | AI architecture | Server-side routing and RAG-style evidence |
 | Deployment | Vercel |
 | Repository integration | GitHub API route |
@@ -85,6 +120,8 @@ lib/
   auth-client.ts        # Client auth helpers
   db.ts                 # Neon / Drizzle database access
   rag.ts                # Retrieval and evidence logic
+public/
+  screenshots/          # Real project screenshots used in this README
 ```
 
 ## How to Run Locally
@@ -138,17 +175,15 @@ At least one supported AI provider should be configured for chat responses. Keep
 
 ## What I Learned
 
-- Designing a full-stack AI product around real repository context rather than generic chat.
-- Building authentication and persistent history with Better Auth, Neon PostgreSQL, and Drizzle.
-- Structuring server-side provider fallbacks so an AI workflow can stay resilient.
-- Using RAG-style evidence to make answers more useful and easier to review.
-- Creating mobile-first developer tooling with responsive drawers, glass UI, and CSS-only motion.
-- Connecting product design decisions to practical developer workflows and clear user control.
-- Shipping and maintaining a Next.js application through Vercel and GitHub.
+1. **Provider fallback routing:** The server tries Groq first, then OpenRouter, then Cloudflare with an 8-second timeout so a slow or unavailable provider does not block the complete workflow.
+2. **Better Auth sessions with Neon:** Authentication sessions and user access stay connected to Neon-backed application data instead of relying on client-only identity state.
+3. **Drizzle migrations and schema discipline:** Database changes should be represented in the ORM layer and migrations so the application schema and deployed database can stay aligned.
+4. **Server-side key isolation:** Provider API keys stay in server-side environment variables and are used through API routes rather than being exposed to the browser.
+5. **File Tree + Export with Blob download:** A flat repository response can become a nested client-side file tree, while browser Blob downloads provide a simple way to export conversations as Markdown without another storage service.
 
 ## Current Scope
 
-DevDesk V2 is actively maintained as a portfolio and engineering project. The core application flow includes authentication, chat, history, file uploads, repository context, AI routing, and evidence-aware responses. Provider limits, environment configuration, and deployment settings may vary between environments.
+DevDesk V2 is actively maintained as a portfolio and engineering project. The core application flow includes authentication, chat, history, file uploads, repository context, AI routing, Markdown responses, conversation export, and evidence-aware responses. Provider limits, environment configuration, and deployment settings may vary between environments.
 
 ## Author
 
